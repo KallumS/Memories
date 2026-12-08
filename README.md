@@ -121,6 +121,23 @@ Each person's page is at `yoursite.com/person/their-name/`. Their page has a “
 
 ---
 
+## Project history
+
+Each chat that changed this project is saved as a short write-up in [`docs/sessions/`](docs/sessions/), so the reasons behind each change aren't lost when a chat is cleared:
+
+- [2026-09-29 — building the plugin](docs/sessions/2026-09-29-building-the-plugin.md): the original request, what was built and why, and how it was tested.
+- [2026-10-14 — wording follows Apple's writing guidelines](docs/sessions/2026-10-14-apple-writing.md) (version 1.0.1).
+
+---
+
 ## For developers
 
 The plugin source is in [`family-memories/`](family-memories/). Content is stored as a `family_memory` post type (submissions arrive with status `pending`) and a hierarchical `family_member` taxonomy with a `fmem_portrait_id` term meta. Run `./build-zip.sh` to rebuild `family-memories.zip` after changing the source.
+
+[`docs/technical-notes.md`](docs/technical-notes.md) has the details: which file does what, how memories and people are stored, the submission and approval steps, how it fits in with themes, the design decisions, how to release a change, and how it was tested.
+
+---
+
+## Licence
+
+GNU General Public License, version 3 or later. See [`LICENSE`](LICENSE).
