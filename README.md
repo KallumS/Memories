@@ -100,6 +100,8 @@ Before sharing the link, send in a test memory yourself (with a photo), check yo
 - **Keeping the site private.** Under **Settings → Reading**, tick *"Discourage search engines from indexing this site"* so it won't show up in Google. Only people you give the link to will find it. For full privacy, some hosts (and WordPress.com) let you make the whole site private.
 - **If emails don't arrive.** Some hosting companies' emails end up in spam or aren't sent at all. Check your spam folder first. If that doesn't fix it, install the free **WP Mail SMTP** plugin, which makes email from WordPress much more reliable. You can always check **Memories → Waiting for Review** yourself too.
 - **Photo sizes.** Each photo must be under your host's upload limit. The form shows the limit. Photos from phones usually work fine, and WordPress shrinks very large ones automatically.
+- **Where a photo was taken.** Phones write the place into every photo, often the exact house. The site takes it out before keeping the photo, and keeps when it was taken. Photos sent before version 1.0.2, or added by you in the Media Library, still have it.
+- **If a photo can’t be saved.** The person who sent it is told, and so are you in the email, so you can ask for it again.
 - **Backups.** These memories are precious. Make sure your host takes regular backups, or install a backup plugin such as **UpdraftPlus**.
 - **Removing the plugin never deletes memories.** They stay safely in your WordPress database.
 - **Changing the colour.** The buttons use a warm brown. To change it, go to **Appearance → Customize → Additional CSS** (or ask whoever helps with your site) and add, for example:
@@ -126,6 +128,7 @@ Each person's page is at `yoursite.com/person/their-name/`. Their page has a “
 Each chat that changed this project is saved as a short write-up in [`docs/sessions/`](docs/sessions/), so the reasons behind each change aren't lost when a chat is cleared:
 
 - [2026-09-29 — building the plugin](docs/sessions/2026-09-29-building-the-plugin.md): the original request, what was built and why, and how it was tested.
+- [2026-12-23 — missing photos are said, and photos forget where they were taken](docs/sessions/2026-12-23-photos.md) (version 1.0.2).
 - [2026-10-14 — wording follows Apple's writing guidelines](docs/sessions/2026-10-14-apple-writing.md) (version 1.0.1).
 
 ---
