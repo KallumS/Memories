@@ -45,6 +45,12 @@ function fmem_email_new_memory( $post_id ) {
 		$lines[] = sprintf( _n( '(%d photo attached)', '(%d photos attached)', $photos, 'family-memories' ), $photos );
 		$lines[] = '';
 	}
+	$missing = absint( get_post_meta( $post_id, '_fmem_photos_missing', true ) );
+	if ( $missing ) {
+		/* translators: %d: number of photos */
+		$lines[] = sprintf( _n( '(%d more photo was sent but couldn’t be saved: ask for it again.)', '(%d more photos were sent but couldn’t be saved: ask for them again.)', $missing, 'family-memories' ), $missing );
+		$lines[] = '';
+	}
 	$lines[] = __( 'Read it and approve or delete it here:', 'family-memories' );
 	$lines[] = admin_url( 'post.php?post=' . $post_id . '&action=edit' );
 	$lines[] = '';
