@@ -7,6 +7,9 @@
 error_reporting( E_ALL );
 set_error_handler(
 	function ( $no, $text, $file, $line ) {
+		if ( ! ( error_reporting() & $no ) ) {
+			return false; // Hushed with @.
+		}
 		throw new ErrorException( $text, 0, $no, $file, $line );
 	}
 );
