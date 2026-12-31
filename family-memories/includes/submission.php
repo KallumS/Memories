@@ -10,9 +10,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/photo-place.php';
+
 const FMEM_MAX_PHOTOS          = 5;
 const FMEM_MAX_STORY_LENGTH    = 20000;
-const FMEM_MAX_SUBMISSIONS_HR  = 10;
+const FMEM_MAX_SUBMISSIONS_HR  = 60; // From one connection, which a whole house can be sharing.
 const FMEM_MIN_SECONDS_TO_FILL = 3;
 
 /** Holds errors and typed-in values when a submission needs correcting. */
@@ -101,6 +103,15 @@ function fmem_current_page_url() {
 	return home_url( '/' );
 }
 
+/** The page that says thank you, and how many photos couldn't be kept. */
+function fmem_done_url( $lost ) {
+	$args = array( 'memory_shared' => '1' );
+	if ( $lost > 0 ) {
+		$args['photos_missing'] = $lost;
+	}
+	return add_query_arg( $args, fmem_current_page_url() ) . '#memory-form';
+}
+
 /**
  * Handle a submitted memory. Runs before the page is drawn.
  *
@@ -131,14 +142,12 @@ function fmem_handle_submission() {
 		return;
 	}
 
-	$done_url = add_query_arg( 'memory_shared', '1', fmem_current_page_url() ) . '#memory-form';
-
 	// Spam checks: bots fill in the hidden field, or submit impossibly fast.
 	$honeypot = isset( $_POST['fmem_website'] ) ? trim( wp_unslash( $_POST['fmem_website'] ) ) : '';
 	$started  = isset( $_POST['fmem_ts'] ) ? (int) $_POST['fmem_ts'] : 0;
 	if ( '' !== $honeypot || ! $started || ( time() - $started ) < FMEM_MIN_SECONDS_TO_FILL ) {
 		// Quietly pretend it worked, so bots learn nothing.
-		wp_safe_redirect( $done_url );
+		wp_safe_redirect( fmem_done_url( 0 ) );
 		exit;
 	}
 
@@ -218,24 +227,24 @@ function fmem_handle_submission() {
 		wp_set_object_terms( $post_id, $people, FMEM_TAXONOMY );
 	}
 
-	fmem_save_uploaded_photos( $post_id, $photos );
+	$lost = fmem_save_uploaded_photos( $post_id, $photos );
 
 	set_transient( $rate_key, $count + 1, HOUR_IN_SECONDS );
 
 	do_action( 'fmem_memory_submitted', $post_id );
 
-	wp_safe_redirect( $done_url );
+	wp_safe_redirect( fmem_done_url( $lost ) );
 	exit;
 }
 add_action( 'template_redirect', 'fmem_handle_submission' );
 
 /**
  * Store the photos in the Media Library, attached to the memory.
- * The first photo becomes the memory's main picture.
+ * The first photo becomes the memory's main picture. Returns how many couldn't be kept.
  */
 function fmem_save_uploaded_photos( $post_id, $photos ) {
 	if ( ! $photos ) {
-		return;
+		return 0;
 	}
 	require_once ABSPATH . 'wp-admin/includes/file.php';
 	require_once ABSPATH . 'wp-admin/includes/image.php';
@@ -243,6 +252,7 @@ function fmem_save_uploaded_photos( $post_id, $photos ) {
 
 	$ids = array();
 	foreach ( $photos as $photo ) {
+		fmem_forget_place( $photo['tmp_name'] );
 		$_FILES['fmem_single_photo'] = $photo;
 		$attachment_id               = media_handle_upload(
 			'fmem_single_photo',
@@ -265,6 +275,11 @@ function fmem_save_uploaded_photos( $post_id, $photos ) {
 		set_post_thumbnail( $post_id, $ids[0] );
 		update_post_meta( $post_id, '_fmem_photo_ids', $ids );
 	}
+	$lost = count( $photos ) - count( $ids );
+	if ( $lost > 0 ) {
+		update_post_meta( $post_id, '_fmem_photos_missing', $lost );
+	}
+	return $lost;
 }
 
 /**
@@ -276,11 +291,23 @@ function fmem_form_shortcode( $atts ) {
 
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 	if ( ! empty( $_GET['memory_shared'] ) ) {
-		$s = fmem_get_settings();
+		$s       = fmem_get_settings();
+		$missing = isset( $_GET['photos_missing'] ) ? absint( $_GET['photos_missing'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$note    = '';
+		if ( $missing > 0 ) {
+			$note = '<p><strong>' . esc_html(
+				sprintf(
+					/* translators: %d: number of photos */
+					_n( 'Your memory is safe, but %d photo couldn’t be saved. Try sending it again with another memory.', 'Your memory is safe, but %d photos couldn’t be saved. Try sending them again with another memory.', $missing, 'family-memories' ),
+					$missing
+				)
+			) . '</strong></p>';
+		}
 		return '<div id="memory-form" class="fmem-form fmem-thanks" role="status">'
 			. '<p class="fmem-thanks-heading">' . esc_html__( 'Thank You', 'family-memories' ) . ' &#9829;</p>'
 			. wpautop( esc_html( $s['thank_you'] ) )
-			. '<p><a class="fmem-button" href="' . esc_url( remove_query_arg( 'memory_shared' ) ) . '#memory-form">' . esc_html__( 'Share Another Memory', 'family-memories' ) . '</a></p>'
+			. $note
+			. '<p><a class="fmem-button" href="' . esc_url( remove_query_arg( array( 'memory_shared', 'photos_missing' ) ) ) . '#memory-form">' . esc_html__( 'Share Another Memory', 'family-memories' ) . '</a></p>'
 			. '</div>';
 	}
 
@@ -324,7 +351,7 @@ function fmem_form_shortcode( $atts ) {
 		}
 	}
 
-	$action = add_query_arg( 'fmem_post', '1', remove_query_arg( array( 'memory_shared', 'fmem_post' ) ) );
+	$action = add_query_arg( 'fmem_post', '1', remove_query_arg( array( 'memory_shared', 'photos_missing', 'fmem_post' ) ) );
 
 	ob_start();
 	?>

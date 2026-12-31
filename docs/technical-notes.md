@@ -13,6 +13,7 @@ is in [`docs/sessions/`](sessions/).
 | `includes/submission.php` | The `[memory_form]` shortcode, and the handler that saves a submission (runs on `template_redirect`). Photo checks and upload. |
 | `includes/display.php` | The `[memory_wall]` shortcode, extra details added to single memory pages, the memory card, and the sender shown as the "author". |
 | `includes/people.php` | Portrait field on the People screens, the person page header, and the `[family_members]` directory. |
+| `includes/photo-place.php` | Takes the place (GPS) out of each photo's own bytes before WordPress has it: JPEG, PNG and WebP. Keeps which way up it goes and when it was taken; the picture isn't made again. A file it can't follow is left alone. |
 | `includes/admin.php` | Pending counter, "Waiting for review" menu, list columns, one-click and bulk approval, the "Who shared this memory" box, and photo cleanup on permanent delete. |
 | `includes/emails.php` | Email to the owner on a new memory, and the thank-you to the sender on approval. |
 | `includes/settings.php` | Memories → Settings (stored in the `fmem_settings` option). |
@@ -57,7 +58,7 @@ is in [`docs/sessions/`](sessions/).
    be valid if given. Photos: at most `FMEM_MAX_PHOTOS` (5), each under
    `wp_max_upload_size()`, and each must really be a JPG, PNG, GIF or WebP
    (checked with `wp_check_filetype_and_ext`). The limit is
-   `FMEM_MAX_SUBMISSIONS_HR` (10) per IP address per hour. If anything fails,
+   `FMEM_MAX_SUBMISSIONS_HR` (60, as a whole house shares one address) per IP address per hour. If anything fails,
    the form is shown again with the errors and the typed text kept.
 4. A `pending` post is created (data is passed through `wp_slash()`, because
    `wp_insert_post` unslashes). Then meta and terms are saved, and photos are
@@ -127,7 +128,13 @@ The plugin's visible text follows Apple's writing guidelines (see
 
 ## Testing
 
-There is no automated test suite. wordpress.org is blocked from the cloud
+`php tests/run.php` tests sending a memory in, with the few WordPress
+functions it uses stood in for: what's in a kept photo, photos that can't be
+kept, and the limit an hour. GitHub runs it for every pull request
+(`.github/workflows/check.yml`), with a check that `family-memories.zip` is the
+plugin as it is in the folder.
+
+The rest was tested by hand. wordpress.org is blocked from the cloud
 container, so on 2026-09-29 the plugin was tested like this:
 
 - WordPress came from the npm package `@wp-playground/wordpress-builds` (its
